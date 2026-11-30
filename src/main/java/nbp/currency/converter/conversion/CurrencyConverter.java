@@ -15,7 +15,8 @@ public final class CurrencyConverter implements RateTableObserver {
 
     private static final int RESULT_SCALE = 2;
 
-    private ExchangeRateTable table;
+    /** Volatile: in the window version the table is loaded on one thread and used on another. */
+    private volatile ExchangeRateTable table;
 
     @Override
     public void onTableUpdated(ExchangeRateTable table) {
