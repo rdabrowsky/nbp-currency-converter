@@ -9,11 +9,36 @@ import java.util.List;
 
 import nbp.currency.converter.model.Currency;
 import nbp.currency.converter.model.ExchangeRateTable;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class CurrencyConverterTest {
     private final ExchangeRateTable table = new ExchangeRateTable("232/A/NBP/2026", LocalDate.of(2026, 11, 30), List.of(new Currency("PLN", "złoty", 1, BigDecimal.ONE), new Currency("USD", "dolar amerykański", 1, new BigDecimal("4.1031")), new Currency("EUR", "euro", 1, new BigDecimal("4.4732")), new Currency("HUF", "forint (Węgry)", 100, new BigDecimal("1.2082"))));
-    private final CurrencyConverter converter = new CurrencyConverter(table);
+    private final CurrencyConverter converter = new CurrencyConverter();
+
+    @BeforeEach
+    void loadTable() {
+        converter.onTableUpdated(table);
+    }
+
+    @Test
+    void refusesToConvertBeforeAnyTableIsLoaded() {
+        CurrencyConverter empty = new CurrencyConverter();
+
+        assertThrows(IllegalStateException.class, () -> empty.convert(new BigDecimal("100"), "PLN", "EUR"));
+    }
+
+    @Test
+    void usesMostRecentTable() {
+        converter.onTableUpdated(new ExchangeRateTable("233/A/NBP/2026", LocalDate.of(2026, 12, 1), List.of(new Currency("PLN", "złoty", 1, BigDecimal.ONE), new Currency("EUR", "euro", 1, new BigDecimal("4.5000")))));
+
+        assertEquals(new BigDecimal("450.00"), converter.convert(new BigDecimal("100"), "EUR", "PLN"));
+    }
+
+    @Test
+    void rejectsMissingTable() {
+        assertThrows(NullPointerException.class, () -> converter.onTableUpdated(null));
+    }
 
     @Test
     void convertsFromPlnToForeignCurrency() {

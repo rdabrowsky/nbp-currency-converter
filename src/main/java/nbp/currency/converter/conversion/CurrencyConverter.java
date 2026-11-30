@@ -6,18 +6,26 @@ import java.util.Objects;
 
 import nbp.currency.converter.model.Currency;
 import nbp.currency.converter.model.ExchangeRateTable;
+import nbp.currency.converter.service.RateTableObserver;
 
-public final class CurrencyConverter {
+/**
+ * Converts amounts using the newest table it has been notified about.
+ */
+public final class CurrencyConverter implements RateTableObserver {
 
     private static final int RESULT_SCALE = 2;
 
-    private final ExchangeRateTable table;
+    private ExchangeRateTable table;
 
-    public CurrencyConverter(ExchangeRateTable table) {
+    @Override
+    public void onTableUpdated(ExchangeRateTable table) {
         this.table = Objects.requireNonNull(table, "table");
     }
 
     public BigDecimal convert(BigDecimal amount, String sourceCode, String targetCode) {
+        if (table == null) {
+            throw new IllegalStateException("Exchange-rate table has not been loaded yet");
+        }
         Objects.requireNonNull(amount, "amount");
         if (amount.signum() <= 0) {
             throw new IllegalArgumentException("Amount must be positive: " + amount);
